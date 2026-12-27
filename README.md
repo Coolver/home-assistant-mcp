@@ -210,6 +210,52 @@ If your agent runs on a different URL:
 
 ---
 
+## ZHA diagnostics
+
+Use an agent with the corresponding `/api/zha` endpoints. These tools work
+with entities from Home Assistant's ZHA integration. Cluster access requires
+Home Assistant admin privileges. Replace the example entity with your own.
+
+1. Run `ha_zha_device_diagnostics` to inspect the registry firmware, last
+   contact, signal metrics, quirk and available topology. Include the cluster
+   list to find the device endpoint and direction. This reads an existing
+   snapshot. Missing signal or route data is inconclusive.
+
+   ```json
+   {"entity_id":"climate.room_trv","include_clusters":true}
+   ```
+
+2. Run `ha_zha_read_attribute` for one fresh attribute value. For example,
+   [SONOFF TRVZB firmware 1.4.9 investigations](https://github.com/zigpy/zha-device-handlers/issues/5866)
+   report a possible mode selector at `0x6013` (1 manual, 2 adaptive).
+   This interpretation is provisional and firmware-specific. Keep the raw
+   value with the firmware version.
+
+   ```json
+   {"entity_id":"climate.room_trv","endpoint_id":1,"cluster_id":"0xFC11","cluster_type":"in","attribute":"0x6013"}
+   ```
+
+   For devices exposing an OTA client on endpoint 1, the following call
+   reads the current file version. Compare `value_int` with the registry
+   version in the same numeric base (for example, 5129 equals `0x1409`).
+
+   ```json
+   {"entity_id":"climate.room_trv","endpoint_id":1,"cluster_id":"0x0019","cluster_type":"out","attribute":"0x0002"}
+   ```
+
+3. Run `ha_zha_verify_setpoint` to compare the occupied heating setpoint
+   reported by the thermostat with an expected target. Use the active
+   target, including any temporary boost.
+
+   ```json
+   {"entity_id":"climate.room_trv","expected_c":21.5}
+   ```
+
+   The tool never sets a temperature. A match describes the current target.
+   It does not establish which command set it, whether the valve moved or
+   whether the burner is running. A missing response is inconclusive.
+   Avoid rapid polling, especially during firmware updates.
+
 ## 🐛 Troubleshooting
 
 ### "Invalid Agent Key" error

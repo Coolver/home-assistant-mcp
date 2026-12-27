@@ -1,5 +1,14 @@
 import { Tool } from '@modelcontextprotocol/sdk/types.js';
 
+const zhaEntity = { type: 'string', pattern: '^[a-z0-9_]+\\.[a-z0-9_]+$', description: 'Home Assistant entity provided by ZHA.' };
+const zhaEndpoint = { type: 'integer', minimum: 1, maximum: 240, default: 1, description: 'Zigbee endpoint on the device.' };
+const zhaId = {
+  anyOf: [
+    { type: 'integer', minimum: 0, maximum: 65535 },
+    { type: 'string', pattern: '^0[xX][0-9a-fA-F]{1,4}$' },
+  ],
+};
+
 export const tools: Tool[] = [
   // File Operations (Read-only)
   {
@@ -522,6 +531,53 @@ export const tools: Tool[] = [
         },
       },
       required: ['device_id'],
+    },
+  },
+  {
+    name: 'ha_zha_device_diagnostics',
+    description: '[READ-ONLY] Get a ZHA device snapshot by entity, including registry firmware, availability, last seen, LQI, RSSI, quirk, neighbors and routes when available. No network scan. Use include_clusters to discover endpoints and directions. Snapshot data may be stale.',
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        entity_id: zhaEntity,
+        include_clusters: { type: 'boolean', default: false },
+      },
+      required: ['entity_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'ha_zha_read_attribute',
+    description: '[READ-ONLY] Request one fresh Zigbee cluster attribute from a ZHA device. Supply integer IDs or hex strings such as 0xFC11. Requires HA admin access. A timeout or missing attribute is inconclusive. Avoid repeated polling of battery devices.',
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        entity_id: zhaEntity,
+        endpoint_id: zhaEndpoint,
+        cluster_id: { ...zhaId, description: 'Zigbee cluster ID.' },
+        cluster_type: { type: 'string', enum: ['in', 'out'], default: 'in' },
+        attribute: { ...zhaId, description: 'Zigbee attribute ID.' },
+        manufacturer: { ...zhaId, description: 'Optional manufacturer code. Omit unless the device requires it.' },
+      },
+      required: ['entity_id', 'cluster_id', 'attribute'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'ha_zha_verify_setpoint',
+    description: '[READ-ONLY] Read a ZHA thermostat occupied heating setpoint directly and compare it with expected_c. Checks the reported target only. Does not change the temperature, prove command delivery or measure valve position.',
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        entity_id: { ...zhaEntity, pattern: '^climate\\.[a-z0-9_]+$' },
+        endpoint_id: zhaEndpoint,
+        expected_c: { type: 'number', minimum: -273.15, maximum: 327.67, multipleOf: 0.01, description: 'Expected occupied heating setpoint in degrees Celsius.' },
+      },
+      required: ['entity_id', 'expected_c'],
+      additionalProperties: false,
     },
   },
   {

@@ -226,6 +226,36 @@ export class HAClient {
     return response.data;
   }
 
+  // ZHA read-only diagnostics
+  async getZhaDeviceDiagnostics(entity_id: string, include_clusters?: boolean) {
+    const response = await this.client.get('/api/zha/device', {
+      params: { entity_id, include_clusters },
+    });
+    return response.data;
+  }
+
+  async readZhaAttribute(options: {
+    entity_id: string;
+    endpoint_id?: number;
+    cluster_id: number | string;
+    cluster_type?: 'in' | 'out';
+    attribute: number | string;
+    manufacturer?: number | string;
+  }) {
+    const { entity_id, endpoint_id, cluster_id, cluster_type, attribute, manufacturer } = options;
+    const response = await this.client.get('/api/zha/attribute', {
+      params: { entity_id, endpoint_id, cluster_id, cluster_type, attribute, manufacturer },
+    });
+    return response.data;
+  }
+
+  async verifyZhaSetpoint(entity_id: string, expected_c: number, endpoint_id?: number) {
+    const response = await this.client.get('/api/zha/verify_setpoint', {
+      params: { entity_id, expected_c, endpoint_id },
+    });
+    return response.data;
+  }
+
   // Device Registry API
   async getDeviceRegistryList(options?: {
     search?: string;

@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.2.33] - 2026-12-27
+
+**Pair with Vibecode Agent 2.10.52.**
+
+### Three read-only tools for ZHA
+
+Use `ha_zha_device_diagnostics` to see when a Zigbee device last checked in and which firmware, signal readings and routes Home Assistant has on file. Use `ha_zha_read_attribute` to ask the device for one value, even when the setting has no entity in Home Assistant.
+
+`ha_zha_verify_setpoint` compares a thermostat's reported heating target with the temperature you expected. It leaves the target alone and distinguishes a mismatch from a device that did not answer.
+
 ## [3.2.32] - 2026-10-22
 
 **Pair with Vibecode Agent 2.10.49.**

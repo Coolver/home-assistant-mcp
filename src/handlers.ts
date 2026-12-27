@@ -285,6 +285,15 @@ export const toolHandlers: Record<string, ToolHandler> = {
     return jsonResponse(result);
   },
 
+  'ha_zha_device_diagnostics': async (client, args) =>
+    jsonResponse(await client.getZhaDeviceDiagnostics(args.entity_id, args.include_clusters)),
+
+  'ha_zha_read_attribute': async (client, args) =>
+    jsonResponse(await client.readZhaAttribute(args)),
+
+  'ha_zha_verify_setpoint': async (client, args) =>
+    jsonResponse(await client.verifyZhaSetpoint(args.entity_id, args.expected_c, args.endpoint_id)),
+
   'ha_update_device_registry': async (client, args) => {
     const { device_id, ...updateData } = args;
     const result = await client.updateDeviceRegistry(device_id, updateData);
