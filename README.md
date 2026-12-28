@@ -210,6 +210,24 @@ If your agent runs on a different URL:
 
 ---
 
+## Tool profiles
+
+Set `HA_MCP_PROFILE` in the MCP server environment and restart the MCP client. Omit it for the complete catalog. One server can combine profiles, for example `"HA_MCP_PROFILE": "readonly,automation"`. Unknown names, empty selections and combinations with `full` fail at startup.
+
+| Profile | Tools | Scope |
+|---|---:|---|
+| `full` | 110 | All tools, default |
+| `readonly` | 17 | State, registry, history, calendar and other queries |
+| `control` | 10 | State, service calls and directional lock and cover commands |
+| `files` | 12 | Files, validation, reload, Git and checkpoints |
+| `automation` | 32 | Files plus automations, scripts, helpers and blueprints |
+| `dashboard` | 27 | Files plus dashboard design and themes |
+| `maintenance` | 22 | Logs, repairs, restarts, rollback, add-ons, HACS and ZHA diagnostics |
+
+The profile limits both discovery and execution in this MCP process. It does not change agent API permissions. The control profile includes the general service tool, which can trigger scripts. File editing and maintenance profiles can change system behavior.
+
+When editing, pass the revision returned by `ha_read_file` as `expected_revision` to `ha_write_file`. Use `missing` for create-only. If the agent reports a conflict, reread and merge. Conditional writes require an updated agent and never fall back to an unconditional write.
+
 ## ZHA diagnostics
 
 Use an agent with the corresponding `/api/zha` endpoints. These tools work

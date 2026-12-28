@@ -27,6 +27,10 @@ export const fileTools = [
           type: 'string',
           description: 'Path to the file relative to /config',
         },
+        expected_revision: {
+          type: 'string', pattern: '^(missing|[0-9a-f]{64})$',
+          description: 'Use the revision from ha_read_file when editing, or missing to create only. On conflict reread and merge.',
+        },
         content: {
           type: 'string',
           description: 'Content to write to the file',

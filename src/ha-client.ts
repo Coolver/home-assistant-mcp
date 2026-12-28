@@ -1,3 +1,4 @@
+import type { AccessAction } from './access.js';
 import axios, { AxiosInstance } from 'axios';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -39,19 +40,19 @@ export class HAClient {
   }
 
   // Files API
-  async readFile(path: string): Promise<string> {
+  async readFile(path: string): Promise<{content: string; revision?: string}> {
     const response = await this.client.get(`/api/files/read`, {
       params: { path },
     });
-    return response.data.content;
+    return response.data;
   }
 
-  async writeFile(path: string, content: string, commitMessage?: string): Promise<void> {
-    await this.client.post(`/api/files/write`, {
-      path,
-      content,
-      commit_message: commitMessage,
+  async writeFile(path: string, content: string, commitMessage?: string, expectedRevision?: string) {
+    const endpoint = expectedRevision === undefined ? 'write' : 'write_if_current';
+    const response = await this.client.post('/api/files/' + endpoint, {
+      path, content, commit_message: commitMessage, expected_revision: expectedRevision,
     });
+    return response.data.data;
   }
 
   async listFiles(options?: {
@@ -784,6 +785,11 @@ export class HAClient {
   }
 
   // Service API
+  async accessCommand(action: AccessAction, entity_id: string, wait_timeout?: number) {
+    const response = await this.client.post('/api/entities/access/' + action, { entity_id, wait_timeout });
+    return response.data;
+  }
+
   async callService(
     domain: string,
     service: string,
@@ -791,7 +797,14 @@ export class HAClient {
     target?: any,
     options?: { returnResponse?: boolean; waitForState?: string; waitTimeout?: number },
   ): Promise<any> {
-    const response = await this.client.post(`/api/entities/call_service`, {
+    if (![domain, service].every(v => typeof v === 'string' && /^[a-z0-9_]+$/.test(v))) {
+      throw new Error('Invalid domain or service name.');
+    }
+    // Never send these to an older agent without the server-side policy.
+    const guarded = domain === 'lock' || domain === 'cover' ||
+      (domain === 'homeassistant' && ['turn_on', 'turn_off', 'toggle'].includes(service));
+    const endpoint = guarded ? 'guarded_service' : 'call_service';
+    const response = await this.client.post('/api/entities/' + endpoint, {
       domain,
       service,
       service_data: serviceData,

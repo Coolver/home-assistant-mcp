@@ -252,3 +252,11 @@ npm publish --access public
 
 
 
+
+## Locks and covers
+
+Upgrade the agent before updating this client. The client requires the agent's guarded routes for lock and cover calls and for homeassistant.turn_on, turn_off and toggle. It never falls back to the legacy endpoint for those operations.
+
+Use `ha_lock`, `ha_unlock`, `ha_open_lock` (unlatch), `ha_open_cover`, `ha_close_cover` or `ha_stop_cover` with one `entity_id`. For example, call `ha_close_cover` with `{"entity_id":"cover.garage","wait_timeout":30}`. The optional wait is limited to 60 seconds. Stop and unlatch report dispatch only. If verification fails, check the actual state before sending another command. Configure approval for sensitive tools in your host.
+
+The agent defaults to `protected`. Its `strict` option also blocks direct opening and unlocking. These controls do not restrict indirect actions through scripts or configuration edits.

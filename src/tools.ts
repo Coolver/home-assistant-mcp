@@ -1,3 +1,4 @@
+import { accessTools } from './access.js';
 import { Tool } from '@modelcontextprotocol/sdk/types.js';
 
 const zhaEntity = { type: 'string', pattern: '^[a-z0-9_]+\\.[a-z0-9_]+$', description: 'Home Assistant entity provided by ZHA.' };
@@ -1597,9 +1598,10 @@ export const tools: Tool[] = [
 
   // ==================== Service Calls ====================
 
+  ...accessTools,
   {
     name: 'ha_call_service',
-    description: '[WRITE] Call a Home Assistant service. MODIFIES system state - requires approval. Examples: number.set_value, light.turn_on, climate.set_temperature, switch.turn_on. For a service whose result is the data it returns (weather.get_forecasts, calendar.get_events, todo.get_items, or any action that requires a response), set return_response true or the result is dropped.',
+    description: '[WRITE] Call a Home Assistant service. For locks and covers use ha_lock, ha_unlock, ha_open_lock, ha_open_cover, ha_close_cover or ha_stop_cover. Never use toggle for access control. Position and tilt require a verified shade. MODIFIES system state - requires approval. Examples: number.set_value, light.turn_on, climate.set_temperature, switch.turn_on. For a service whose result is the data it returns (weather.get_forecasts, calendar.get_events, todo.get_items, or any action that requires a response), set return_response true or the result is dropped.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1625,7 +1627,8 @@ export const tools: Tool[] = [
         },
         wait_timeout: {
           type: 'number',
-          description: 'Max seconds to wait for state change (default 10). Only used with wait_for_state.',
+          exclusiveMinimum: 0, maximum: 60,
+          description: 'Max seconds to wait for one entity (default 10). Only used with wait_for_state.',
         },
         return_response: {
           type: 'boolean',

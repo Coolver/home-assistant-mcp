@@ -10,8 +10,7 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { HAClient } from './ha-client.js';
-import { tools } from './tools/index.js';
-import { toolHandlers } from './handlers.js';
+import { selectProfile } from './profiles.js';
 import { normalizeToolArgs } from './arg-normalizer.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -65,9 +64,11 @@ const server = new Server(
   }
 );
 
+const profile = selectProfile(process.env.HA_MCP_PROFILE);
+
 // Register tool list handler
 server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return { tools };
+  return { tools: profile.tools };
 });
 
 // Register tool execution handler
@@ -83,7 +84,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
   try {
     // Look up handler from registry
-    const handler = toolHandlers[name];
+    const handler = profile.handler(name);
     
     if (!handler) {
       throw new Error(`Unknown tool: ${name}`);

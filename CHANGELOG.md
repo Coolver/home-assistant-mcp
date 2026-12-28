@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.3.0] - 2026-12-28
+
+**Pair with Vibecode Agent 2.11.0.** Update the agent first. Older versions do not have the new routes for protected service calls and conditional file writes.
+
+### Separate tools for locks and garage doors
+
+Thank you, [@yedidel](https://github.com/yedidel) (Yedidel Louck), for reporting the risk of using toggle to close a garage door in [#62](https://github.com/Coolver/home-assistant-vibecode-agent/issues/62).
+
+Use `ha_lock`, `ha_unlock` or `ha_open_lock` to lock, unlock or unlatch a door. Use `ha_open_cover`, `ha_close_cover` or `ha_stop_cover` for a garage door or blind. Each tool takes one entity. If Home Assistant does not confirm the requested state in time, the assistant gets an error. Stop and unlatch report dispatch only.
+
+### Choose the tools your assistant sees
+
+Set `HA_MCP_PROFILE` in your editor's MCP configuration and restart the client. For example, `control` loads 10 tools for everyday use. Combine profiles with a comma, as in `automation,dashboard`. The other choices are `readonly`, `files` and `maintenance`.
+
+Leave the setting out or use `full` to keep all 110 tools. A tool outside the selected profiles cannot be called through that MCP process. The agent key keeps its existing permissions.
+
+### Keep an edit made while the assistant was working
+
+`ha_read_file` returns a revision alongside the file contents. Pass it to `ha_write_file` as `expected_revision`. If someone has saved a newer version, the assistant can reread it and merge the changes. Use `missing` to create a file only if it does not exist.
+
 ## [3.2.33] - 2026-12-27
 
 **Pair with Vibecode Agent 2.10.52.**

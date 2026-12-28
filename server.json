@@ -6,12 +6,12 @@
     "url": "https://github.com/Coolver/home-assistant-mcp",
     "source": "github"
   },
-  "version": "3.2.33",
+  "version": "3.3.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@coolver/home-assistant-mcp",
-      "version": "3.2.33",
+      "version": "3.3.0",
       "transport": {
         "type": "stdio"
       },
@@ -29,6 +29,13 @@
           "isRequired": true,
           "format": "string",
           "isSecret": true
+        },
+        {
+          "name": "HA_MCP_PROFILE",
+          "description": "Use full (default) or combine readonly, control, files, automation, dashboard and maintenance with commas.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
         }
       ]
     }

@@ -1,3 +1,4 @@
+import { accessActions } from './access.js';
 /**
  * Tool Handlers Registry
  * Maps tool names to handler functions
@@ -161,13 +162,17 @@ export const toolHandlers: Record<string, ToolHandler> = {
   // File Operations
   'ha_read_file': async (client, args) => {
     const result = await client.readFile(args.path);
-    return { content: [{ type: 'text', text: result }] };
+    const content = [{ type: 'text', text: result.content }];
+    if (result.revision) content.push({ type: 'text', text: 'expected_revision: ' + result.revision });
+    return { content };
   },
 
   'ha_write_file': async (client, args) => {
     const commitMessage = generateCommitMessage('write_file', args);
-    await client.writeFile(args.path, args.content, commitMessage);
-    return successResponse(`File written successfully: ${args.path}`);
+    const result = await client.writeFile(args.path, args.content, commitMessage, args.expected_revision);
+    return successResponse(`File written: ${args.path}` +
+      (result?.revision ? '\nexpected_revision: ' + result.revision : '') +
+      (result?.warning ? '\n' + result.warning : ''));
   },
 
   'ha_list_files': async (client, args) => {
@@ -630,6 +635,21 @@ export const toolHandlers: Record<string, ToolHandler> = {
   },
 
   // Service Calls
+  ...Object.fromEntries(accessActions.map(([action, domain]) => [
+    'ha_' + action,
+    async (client: HAClient, args: Record<string, unknown>) => {
+      const { entity_id, wait_timeout } = args;
+      if (Object.keys(args).some(key => !['entity_id', 'wait_timeout'].includes(key)) ||
+          typeof entity_id !== 'string' || !entity_id.startsWith(domain + '.') ||
+          !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entity_id) ||
+          (wait_timeout !== undefined && (typeof wait_timeout !== 'number' ||
+            !Number.isFinite(wait_timeout) || wait_timeout <= 0 || wait_timeout > 60))) {
+        throw new Error('Expected one ' + domain + ' entity_id and optional wait_timeout (0, 60].');
+      }
+      const result = await client.accessCommand(action, entity_id, wait_timeout);
+      return { ...jsonResponse(result), isError: result.success !== true };
+    },
+  ])),
   'ha_call_service': async (client, args) => {
     const serviceData = args.service_data ?? args.data;
     const result = await client.callService(
@@ -643,7 +663,7 @@ export const toolHandlers: Record<string, ToolHandler> = {
         waitTimeout: args.wait_timeout,
       }
     );
-    return jsonResponse(result);
+    return { ...jsonResponse(result), isError: result.success === false };
   },
 
   // History & Statistics
